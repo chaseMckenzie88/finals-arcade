@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Powder Toy</title>
+<script src="coi-serviceworker.min.js"></script>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#ddd;font:15px system-ui,sans-serif;overflow:hidden}
+#bar{position:fixed;top:0;left:0;right:0;height:38px;display:flex;align-items:center;gap:12px;padding:0 12px;background:#111;z-index:2}
+#bar a,#bar button{background:#222;color:#eee;border:0;border-radius:8px;padding:6px 12px;font:inherit;text-decoration:none;cursor:pointer}
+#wrap{position:fixed;top:38px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
+canvas{display:none;max-width:100%;max-height:100%;image-rendering:pixelated}
+#status{position:absolute}
+</style>
+</head>
+<body>
+<div id="bar"><a href="../../">&larr; Games</a><strong>The Powder Toy</strong><span style="color:#888;font-size:13px">GPL-3.0 · The Powder Toy team</span><button id="fs" style="margin-left:auto">Fullscreen</button></div>
+<div id="wrap"><p id="status">Loading The Powder Toy (about 7 MB)...</p><canvas class="emscripten" id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas></div>
+<script>
+const canvas=document.getElementById('canvas'),status=document.getElementById('status');
+document.getElementById('fs').onclick=()=>document.getElementById('wrap').requestFullscreen();
+window.mark_presentable=()=>{canvas.style.display='block';status.style.display='none';canvas.focus()};
+window.onerror=()=>{status.textContent='Something went wrong loading the game. Try reloading the page.';status.style.display='block'};
+if(window.crossOriginIsolated){
+  let p;window.create_powder_loader=()=>p||(p=new Promise(res=>{const s=document.createElement('script');s.onload=()=>res(window.create_powder);document.head.appendChild(s);s.src='powder.js'}));
+  create_powder_loader().then(cp=>cp({canvas:(canvas.addEventListener('webglcontextlost',e=>{status.textContent='Graphics context lost, reload the page.';status.style.display='block';e.preventDefault()}),canvas),print:console.log,printErr:console.log}));
+}else{status.textContent='Setting up (the page will reload once)...'}
+</script>
+</body>
+</html>
