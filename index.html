@@ -12,7 +12,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:18p
 h1{font-size:26px;letter-spacing:.5px}h1 span{color:var(--a)}
 button{background:var(--panel);color:var(--ink);border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
 button:hover{background:#25274a}
-#menu{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;padding:8px 24px 40px;max-width:1200px;margin:auto}
+#menu,#pmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px;padding:8px 24px 40px;max-width:1200px;margin:auto}
 .card{background:var(--panel);border-radius:18px;padding:16px;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s}
 .card:hover{transform:translateY(-4px);border-color:var(--k)}
 .card svg{width:100%;height:auto;display:block;margin-bottom:12px;border-radius:12px}
@@ -21,12 +21,21 @@ button:hover{background:#25274a}
 #bar{display:flex;gap:12px;align-items:center;width:min(600px,100%,calc(100vh - 150px));margin-bottom:10px}
 #score{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
 canvas{width:min(600px,100%,calc(100vh - 150px));aspect-ratio:1;background:#0a0b18;border-radius:14px;touch-action:none;display:block}
+.sec{max-width:1200px;margin:6px auto 0;padding:0 24px;font-size:15px;color:var(--dim);text-transform:uppercase;letter-spacing:2px}
+.card .by{color:var(--dim);font-size:12px;margin-top:6px}
+#portview{display:none;position:fixed;inset:0;background:var(--bg);flex-direction:column}
+#portview .pbar{display:flex;gap:12px;align-items:center;padding:10px 16px}
+#portview iframe{flex:1;border:0;width:100%;background:#000}
 #help{color:var(--dim);font-size:14px;margin-top:10px;text-align:center}
 </style>
 </head>
 <body>
 <header><h1>Finals <span>Arcade</span></h1><button id="mute"></button></header>
+<h3 class="sec">Arcade originals</h3>
 <main id="menu"></main>
+<h3 class="sec">Ported classics</h3>
+<main id="pmenu" class="menu"></main>
+<section id="portview"><div class="pbar"><button id="pback">&larr; Games</button><strong id="pname"></strong><button id="pfull" style="margin-left:auto">Fullscreen</button></div><iframe id="pframe" allow="fullscreen; autoplay"></iframe></section>
 <section id="stage">
   <div id="bar"><button id="back">&larr; Games</button><strong id="gname"></strong><span id="score"></span></div>
   <canvas id="c"></canvas>
@@ -189,12 +198,29 @@ targets:`<rect width="200" height="120" fill="#0a0b18"/><circle cx="70" cy="60" 
 pairs:`<rect width="200" height="120" fill="#0a0b18"/><rect x="14" y="20" width="38" height="80" rx="7" fill="#f3f1ff"/><circle cx="33" cy="60" r="11" fill="#4de1c1"/><rect x="60" y="20" width="38" height="80" rx="7" fill="#2a2c55" stroke="#c084fc" stroke-width="2"/><rect x="106" y="20" width="38" height="80" rx="7" fill="#f3f1ff"/><circle cx="125" cy="60" r="11" fill="#4de1c1"/><rect x="152" y="20" width="38" height="80" rx="7" fill="#2a2c55" stroke="#c084fc" stroke-width="2"/>`};
 
 const menu=document.getElementById('menu'),stage=document.getElementById('stage');
-function showMenu(){cur=null;stage.style.display='none';menu.style.display='grid';
+function showMenu(){cur=null;stage.style.display='none';menu.style.display='grid';pmenu.style.display='grid';document.querySelectorAll('.sec').forEach(e=>e.style.display='');
   menu.innerHTML=Object.entries(games).map(([k,g])=>`<div class="card" style="--k:${g.color}" data-k="${k}"><svg viewBox="0 0 200 120">${icons[k]}</svg><h2>${g.name}</h2><p>${g.desc}</p><div class="best">${best(k)?'Best: '+best(k):'Not played yet'}</div></div>`).join('');
   menu.querySelectorAll('.card').forEach(el=>el.onclick=()=>open(el.dataset.k))}
-function open(k){curKey=k;cur=games[k];parts=[];cur.reset();cur.state='ready';menu.style.display='none';stage.style.display='flex';
+function open(k){curKey=k;cur=games[k];parts=[];cur.reset();cur.state='ready';menu.style.display='none';pmenu.style.display='none';document.querySelectorAll('.sec').forEach(e=>e.style.display='none');stage.style.display='flex';
   document.getElementById('gname').textContent=cur.name;document.getElementById('help').textContent=cur.help+' · Esc for menu'}
 document.getElementById('back').onclick=showMenu;
+const ports={
+hextris:{name:'Hextris',color:'#e74c3c',dir:'hextris',desc:'Spin the hexagon to stack falling blocks into colour matches. Fast and addictive.',by:'Hextris team · GPL-3.0',
+  icon:`<rect width="200" height="120" fill="#ecf0f1"/><polygon points="100,30 126,45 126,75 100,90 74,75 74,45" fill="#2c3e50"/><rect x="92" y="8" width="16" height="14" fill="#e74c3c"/><rect x="140" y="52" width="16" height="16" fill="#3498db"/><rect x="44" y="52" width="16" height="16" fill="#f1c40f"/><rect x="92" y="98" width="16" height="14" fill="#2ecc71"/>`},
+g2048:{name:'2048',color:'#edc22e',dir:'2048',desc:'Slide the tiles, merge matching numbers, and try to reach the 2048 tile.',by:'Gabriele Cirulli · MIT',
+  icon:`<rect width="200" height="120" fill="#bbada0"/>${[[0,0,'#eee4da','2'],[1,0,'#f2b179','8'],[2,1,'#f59563','16'],[0,1,'#edc22e','2048'],[1,1,'#ede0c8','4'],[2,0,'#f67c5f','32']].map(([x,y,c,t])=>`<rect x="${34+x*46}" y="${16+y*46}" width="40" height="40" rx="4" fill="${c}"/><text x="${54+x*46}" y="${42+y*46}" font-size="${t.length>3?11:16}" font-weight="800" text-anchor="middle" fill="#776e65" font-family="sans-serif">${t}</text>`).join('')}`},
+radius:{name:'Radius Raid',color:'#36d1dc',dir:'radius-raid',desc:'Top-down space shooter. Aim with the mouse, move with WASD, survive the waves.',by:'Jack Rugile · MIT',
+  icon:`<rect width="200" height="120" fill="#0b0b14"/><circle cx="100" cy="60" r="44" fill="none" stroke="#36d1dc" stroke-width="2" opacity=".5"/><circle cx="100" cy="60" r="7" fill="#fff"/><circle cx="148" cy="32" r="8" fill="#ff4d6d"/><circle cx="54" cy="88" r="10" fill="#ffd166"/><circle cx="160" cy="90" r="6" fill="#c084fc"/><line x1="100" y1="60" x2="140" y2="38" stroke="#36d1dc" stroke-width="3"/>`},
+astray:{name:'Astray',color:'#a3e635',dir:'astray',desc:'Roll a ball through a 3D maze. Every maze you finish gets bigger.',by:'wwwtyro · Unlicense',
+  icon:`<rect width="200" height="120" fill="#1b2010"/><path d="M30 20h140v80H30z M30 50h60 M110 20v50 M130 50h40 M70 70v30 M90 70h40" fill="none" stroke="#a3e635" stroke-width="8" stroke-linecap="square"/><circle cx="52" cy="35" r="8" fill="#ffd166"/>`},
+adarkroom:{name:'A Dark Room',color:'#d4d4d4',dir:'adarkroom',desc:'A slow-burn text adventure. Light the fire and see what it turns into. Your progress saves.',by:'Doublespeak Games · MPL-2.0',
+  icon:`<rect width="200" height="120" fill="#fff"/><text x="100" y="56" font-size="18" text-anchor="middle" fill="#000" font-family="Times New Roman,serif">a dark room.</text><rect x="64" y="72" width="72" height="20" fill="none" stroke="#000"/><text x="100" y="86" font-size="11" text-anchor="middle" fill="#000" font-family="Times New Roman,serif">light fire</text>`}};
+const pmenu=document.getElementById('pmenu'),pview=document.getElementById('portview'),pframe=document.getElementById('pframe');
+pmenu.innerHTML=Object.entries(ports).map(([k,g])=>`<div class="card" style="--k:${g.color}" data-k="${k}"><svg viewBox="0 0 200 120">${g.icon}</svg><h2>${g.name}</h2><p>${g.desc}</p><div class="by">${g.by}</div></div>`).join('');
+pmenu.querySelectorAll('.card').forEach(el=>el.onclick=()=>{const g=ports[el.dataset.k];sfx(523,.08,'triangle',.07);document.getElementById('pname').textContent=g.name;pframe.src='games/'+g.dir+'/index.html';pview.style.display='flex';pframe.focus()});
+document.getElementById('pback').onclick=()=>{pview.style.display='none';pframe.src='about:blank'};
+document.getElementById('pfull').onclick=()=>pframe.requestFullscreen&&pframe.requestFullscreen();
+pframe.addEventListener('load',()=>pframe.contentWindow&&pframe.contentWindow.focus());
 showMenu();
 </script>
 </body>
